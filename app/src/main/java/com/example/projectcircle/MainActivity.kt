@@ -12,12 +12,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -83,35 +85,42 @@ fun CircleScreen() {
             trips
         )
 
-        var isMember by remember {
-            mutableStateOf(false)
+        val membership = remember {
+            mutableStateListOf(false, false, false)
+        }
+
+        val memberCounts = remember {
+            mutableStateListOf(7, 12, 5)
         }
 
         LazyColumn(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            items(circles) { circle ->
-                CircleCard(circle = circle,
-                    isMember = isMember,
+            itemsIndexed(circles) { index, circle ->
+                println(index)
+                println(circle.name)
+
+                CircleCard(
+                    circle = circle,
+                    isMember = membership[index],
+                    memberCount = memberCounts[index],
                     onJoin = {
-                        isMember = true
-                    })
+                        membership[index] = true
+                        memberCounts[index] += 1
+                    }
+                )
+                    }
             }
         }
     }
-}
 
 @Composable
-fun CircleCard(circle: Circle, isMember: Boolean, onJoin: () -> Unit) {
+fun CircleCard(circle: Circle, isMember: Boolean, memberCount: Int, onJoin: () -> Unit) {
     Card {
         Column (
             modifier = Modifier.padding(16.dp)
         ) {
-            var memberCount by remember {
-                mutableStateOf(circle.memberCount)
-            }
-
             Text(circle.name)
             Text("$memberCount members")
             Text(
@@ -127,7 +136,6 @@ fun CircleCard(circle: Circle, isMember: Boolean, onJoin: () -> Unit) {
                 onClick = {
                     if (!isMember) {
                         onJoin()
-                        memberCount += 1
                     }
                 }
             ) {
