@@ -32,6 +32,12 @@ import com.example.projectcircle.ui.theme.ProjectCircleTheme
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.Alignment
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Public
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.graphics.Color
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -45,7 +51,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-data class Circle(
+data class Circle( // val is RO, var can be changed
     val name: String,
     var memberCount: Int = 0,
     val isPrivate: Boolean = false,
@@ -113,6 +119,11 @@ fun CircleScreen() {
                     onJoin = {
                         membership[index] = true
                         memberCounts[index] += 1
+                    },
+                    onLeave = {
+                        membership[index] = false
+                        memberCounts[index] -= 1
+                        // add logic so negative members won't happen
                     }
                 )
                     }
@@ -121,7 +132,7 @@ fun CircleScreen() {
     }
 
 @Composable
-fun CircleCard(circle: Circle, isMember: Boolean, memberCount: Int, onJoin: () -> Unit) {
+fun CircleCard(circle: Circle, isMember: Boolean, memberCount: Int, onJoin: () -> Unit, onLeave: () -> Unit) {
     Card (
         modifier = Modifier.fillMaxWidth(),
         elevation = CardDefaults.cardElevation(
@@ -139,29 +150,52 @@ fun CircleCard(circle: Circle, isMember: Boolean, memberCount: Int, onJoin: () -
                 Text(circle.name)
                 Text("$memberCount members")
             }
-            Text(
-                if (circle.isPrivate) {
-                    "Private"
-                } else {
-                    "Public"
-                }
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(
+                    imageVector = if (circle.isPrivate) {
+                        Icons.Filled.Lock
+                    } else {
+                        Icons.Filled.Public
+                    },
+                    contentDescription = null,
+
+                    tint = if (circle.isPrivate) {
+                        Color.Gray
+                    } else {
+                        Color(0xFF047A7E)
+                    }
+                )
+
+                Text(
+                    text = if (circle.isPrivate) {
+                        "Private"
+                    } else {
+                        "Public"
+                    }
+                )
+            }
             Text(text = circle.description ?: "No description")
 
             Button(
                 onClick = {
                     if (!isMember) {
                         onJoin()
+                    } else {
+                        onLeave()
                     }
                 }
             ) {
                 Text(
                     if (isMember) {
-                        "Joined"
+                        "Leave Circle"
                     } else {
                         "Join Circle"
                     }
                 )
+
             }
         }
     }
