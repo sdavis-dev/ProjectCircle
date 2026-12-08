@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.graphics.Color
 
 class MainActivity : ComponentActivity() {
@@ -96,12 +97,12 @@ fun CircleScreen() {
             trips
         )
 
-        val membership = remember {
-            mutableStateListOf(false, false, false)
+        var membership by rememberSaveable { // remembers keeps values during screen updates (recomp); Saveable restores values
+            mutableStateOf(listOf(false, false, false))
         }
 
-        val memberCounts = remember {
-            mutableStateListOf(7, 12, 5)
+        var memberCounts by rememberSaveable {
+            mutableStateOf(listOf(7, 12, 5))
         }
 
         LazyColumn(
@@ -117,13 +118,21 @@ fun CircleScreen() {
                     isMember = membership[index],
                     memberCount = memberCounts[index],
                     onJoin = {
-                        membership[index] = true
-                        memberCounts[index] += 1
+                        membership = membership.toMutableList().also {
+                            it[index] = true
+                        }
+                        memberCounts = memberCounts.toMutableList().also {
+                            it[index] = it[index] + 1
+                        }
                     },
                     onLeave = {
-                        membership[index] = false
-                        memberCounts[index] -= 1
-                        // add logic so negative members won't happen
+                        membership = membership.toMutableList().also {
+                            it[index] = false
+                        }
+
+                        memberCounts = memberCounts.toMutableList().also {
+                            it[index] = (it[index] - 1).coerceAtLeast(0)
+                        }
                     }
                 )
                     }
