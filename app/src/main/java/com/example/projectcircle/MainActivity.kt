@@ -39,7 +39,37 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.graphics.Color
+import androidx.datastore.preferences.preferencesDataStore
+import android.content.Context
+import androidx.compose.foundation.text.contextmenu.data.TextContextMenuSeparator.key
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import kotlinx.coroutines.launch
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.Preferences
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.catch
+import java.io.IOException
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.flow.first
 
+val Context.dataStore by preferencesDataStore(name = "circle_preferences")
+val GAMING_JOINED = booleanPreferencesKey("gaming_joined") // sets preference for string to allow bool vales instead of ("true" or "false")
+val COLLEGE_FRIENDS_JOINED = booleanPreferencesKey("college_friends_joined")
+
+suspend fun saveCircleMembership( // suspend can be paused and resumed later
+    context: Context,
+    isMember: Boolean,
+    key: Preferences.Key<Boolean>
+) {
+    context.dataStore.edit { preferences ->
+        preferences[key] = isMember // this writes true or false Bool
+    }
+
+}
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -70,6 +100,8 @@ fun CircleScreen() {
 
         Spacer(modifier = Modifier.height(16.dp))
 
+        val context = LocalContext.current
+
         val gaming = Circle(
             name = "Gaming",
             memberCount = 7,
@@ -97,8 +129,22 @@ fun CircleScreen() {
             trips
         )
 
+        val coroutineScope = rememberCoroutineScope()
+
         var membership by rememberSaveable { // remembers keeps values during screen updates (recomp); Saveable restores values
             mutableStateOf(listOf(false, false, false))
+        }
+
+        LaunchedEffect(Unit) {
+            val preferences = context.dataStore.data.first()
+
+            val savedGamingMembership = preferences[GAMING_JOINED] ?: false // retrieves Gaming and becomes false is nothing was saved
+            val savedCollegeMembership = preferences[COLLEGE_FRIENDS_JOINED] ?: false
+
+            membership = membership.toMutableList().also {
+                it[0] = savedGamingMembership
+                it[1] = savedCollegeMembership
+            }
         }
 
         var memberCounts by rememberSaveable {
@@ -124,6 +170,16 @@ fun CircleScreen() {
                         memberCounts = memberCounts.toMutableList().also {
                             it[index] = it[index] + 1
                         }
+
+                        val key = when (index) {
+                            0 -> GAMING_JOINED
+                            1 -> COLLEGE_FRIENDS_JOINED
+                            else -> throw IllegalArgumentException("Unknown circle index: $index")
+                        }
+
+                        coroutineScope.launch {
+                                saveCircleMembership(context, true, key)
+                            }
                     },
                     onLeave = {
                         membership = membership.toMutableList().also {
@@ -133,6 +189,16 @@ fun CircleScreen() {
                         memberCounts = memberCounts.toMutableList().also {
                             it[index] = (it[index] - 1).coerceAtLeast(0)
                         }
+
+                        val key = when (index) {
+                            0 -> GAMING_JOINED
+                            1 -> COLLEGE_FRIENDS_JOINED
+                            else -> throw IllegalArgumentException("Unknown circle index: $index")
+                        }
+
+                        coroutineScope.launch {
+                                saveCircleMembership(context, false, key)
+                            }
                     }
                 )
                     }
